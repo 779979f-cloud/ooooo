@@ -1,0 +1,26 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o FastShare.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build
+        shell: bash
+        working-directory: FastShare
+        run: gradle assembleDebug --continue 2>&1 | tee ../build.log
+      - name: All errors
+        if: always()
+        run: |
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -A8 -E "^e: |error:|ERROR|What went wrong" build.log >> $GITHUB_STEP_SUMMARY || echo "No errors found" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FastShare-apk
+          path: FastShare/app/build/outputs/apk/debug/app-debug.apk
